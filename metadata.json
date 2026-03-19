@@ -1,0 +1,7 @@
+{
+  "name": "Meme Pizza App / The Well",
+  "description": "A pizza ordering app with a hidden location-based anonymous messaging feature.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}

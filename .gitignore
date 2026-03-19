@@ -1,0 +1,19 @@
+# 依存関係
+node_modules/
+__pycache__/
+*.pyc
+
+# 環境変数（秘密鍵など）
+.env
+*.db
+*.db-journal
+
+# Androidビルド生成物
+.gradle/
+build/
+captures/
+*.apk
+
+# エディタ設定
+.vscode/
+.DS_Store
