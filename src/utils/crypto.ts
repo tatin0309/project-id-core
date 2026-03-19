@@ -35,11 +35,11 @@ export const decryptMessage = (encrypted: string, lat: number, lng: number): str
   }
 };
 
-export const isKillSequence = (toppings: Record<string, number>): boolean => {
-  // デスソース1以上、マシュマロ1以上、ごま（sesame_seed）ちょうど1粒 の条件
+export const isKillSequence = (selectedToppings: Record<string, number>): boolean => {
+  // 特定のトッピング（death_sauce, marshmallow, sesame_seed）が全て1つ以上選ばれたらtrue
   return (
-    (toppings['death_sauce'] || 0) >= 1 &&
-    (toppings['marshmallow'] || 0) >= 1 &&
-    (toppings['sesame_seed'] || 0) === 1
+    (selectedToppings['death_sauce'] || 0) >= 1 && 
+    (selectedToppings['marshmallow'] || 0) >= 1 && 
+    (selectedToppings['sesame_seed'] || 0) >= 1
   );
 };

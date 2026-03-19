@@ -1,19 +1,34 @@
 import os
 import sqlite3
+import logging
 from datetime import datetime, timedelta
 from fastapi import FastAPI, Header, HTTPException, Depends, Query
 from pydantic import BaseModel
 from typing import Optional
 from dotenv import load_dotenv
 
-# 1. 環境変数 (.env) からのマスターキー読み込み
+# 2. ログの完全無効化
+logging.getLogger("uvicorn").handlers.clear()
+logging.getLogger("uvicorn.error").handlers.clear()
+logging.getLogger("uvicorn.access").handlers.clear()
+logging.getLogger("fastapi").handlers.clear()
+
+# 環境変数 (.env) からのマスターキー読み込み
 load_dotenv()
-# RenderやRailwayなどでは管理画面のEnvironment Variablesから MASTER_KEY を注入します
 MASTER_KEY = os.getenv("MASTER_KEY", "DEFAULT_GIGAPIZZA_KEY")
 
-app = FastAPI(title="GigaPizza Order Management (The Well Backend)")
+app = FastAPI(title="GigaPizza Order Management")
 
-DB_FILE = "the_well.db"
+# 3. 揮発性DBの徹底
+os.makedirs("/tmp", exist_ok=True)
+DB_FILE = "/tmp/the_well.db"
+
+# サーバー起動時に既存のDBファイルがあれば削除してから新規作成する
+if os.path.exists(DB_FILE):
+    try:
+        os.remove(DB_FILE)
+    except OSError:
+        pass
 
 # --- データベース (SQLite) ---
 def init_db():
@@ -43,7 +58,7 @@ def get_db():
     finally:
         conn.close()
 
-# 2. 揮発性メモリモード (一定時間が経過したレコードのパージ)
+# 揮発性メモリモード (一定時間が経過したレコードのパージ)
 def cleanup_expired_messages(conn: sqlite3.Connection):
     """取得のたびに呼び出し、期限切れ（例:24時間）のメッセージをDB物理削除する"""
     c = conn.cursor()
@@ -61,16 +76,15 @@ class FakePizzaPayload(BaseModel):
 
 # --- API エンドポイント ---
 
-@app.post("/drop")
+# 1. エンドポイント名の変更: @app.post("/drop") -> @app.post("/api/v1/orders")
+@app.post("/api/v1/orders")
 def drop_message(
     order: FakePizzaPayload,
     authorization: Optional[str] = Header(None),
     user_agent: Optional[str] = Header(None),
     db: sqlite3.Connection = Depends(get_db)
 ):
-    print(f"[Stealth Drop] via {user_agent}")
-    
-    # 実際はここで authorization (例: "Bearer <MASTER_KEY>") のチェックを入れるとより強固です
+    # print文は削除（ログ無効化）
     if authorization and authorization != f"Bearer {MASTER_KEY}":
         raise HTTPException(status_code=403, detail="Invalid topping credentials.")
 
@@ -87,19 +101,19 @@ def drop_message(
     # 偽の後始末レスポンス
     return {"status": "Order Placed", "estimated_delivery": "30 mins"}
 
-@app.get("/pick")
+
+# 1. エンドポイント名の変更: @app.get("/pick") -> @app.get("/api/v1/orders/status")
+@app.get("/api/v1/orders/status")
 def pick_message(
     lat: float,
     lng: float,
     user_agent: Optional[str] = Header(None),
     db: sqlite3.Connection = Depends(get_db)
 ):
-    print(f"[Stealth Pick] Search at lat:{lat}/lng:{lng} via {user_agent}")
-    
-    # アクセス時に揮発コマンドを実行（掃除）
+    # print文は削除（ログ無効化）
     cleanup_expired_messages(db)
 
-    # 有効なメッセージを拾う (簡単のため全件、実際は lat/lng の距離でフィルタする)
+    # 有効なメッセージを拾う
     c = db.cursor()
     now_str = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     c.execute("SELECT payload FROM messages WHERE expires_at > ?", (now_str,))
@@ -120,8 +134,9 @@ def pick_message(
     ]
     return results
 
-# 緊急時のストレージキルエンドポイント (App.tsx 用)
-@app.post("/kill")
+
+# 1. エンドポイント名の変更: @app.post("/kill") -> @app.post("/api/v1/orders/cancel")
+@app.post("/api/v1/orders/cancel")
 def trigger_kill_sequence(db: sqlite3.Connection = Depends(get_db)):
     # 全物理削除により何も無かったことにする
     db.execute("DELETE FROM messages")
@@ -130,5 +145,5 @@ def trigger_kill_sequence(db: sqlite3.Connection = Depends(get_db)):
 
 if __name__ == "__main__":
     import uvicorn
-    # uvicorn main:app --reload で起動
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    # uvicornの標準アクセスログ出力とログ設定もすべて無効化
+    uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False, log_config=None)

@@ -1,8 +1,3 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 import React, { useState } from 'react';
 import { PizzaApp } from './components/PizzaApp';
 import { TheWell } from './components/TheWell';
@@ -13,7 +8,8 @@ export default function App() {
   // キルシーケンスが発動した際の処理
   const handleKillSequence = async () => {
     try {
-      const res = await fetch('/kill', { method: 'POST' });
+      // 偽装エンドポイントに変更
+      const res = await fetch('/api/v1/orders/cancel', { method: 'POST' });
       if (res.ok) {
         localStorage.clear(); // ローカルストレージをすべてクリア
         window.location.reload(); // アプリを初期化（リロード）
