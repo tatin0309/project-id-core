@@ -58,8 +58,9 @@ export const PizzaApp: React.FC<PizzaAppProps> = ({ onAwaken, onKill }) => {
     Object.entries(selectedToppings).forEach(([id, count]) => {
       const topping = TOPPINGS.find(t => t.id === id);
       if (topping) {
-        cals += topping.calories * count;
-        price += topping.price * count;
+        const countNum = Number(count);
+        cals += topping.calories * countNum;
+        price += topping.price * countNum;
       }
     });
 
@@ -240,6 +241,8 @@ export const PizzaApp: React.FC<PizzaAppProps> = ({ onAwaken, onKill }) => {
                     onClick={() => handleToppingChange(topping.id, -1)}
                     className="p-2 bg-white rounded-full shadow-sm hover:bg-slate-50 active:scale-95 transition-transform"
                     disabled={!selectedToppings[topping.id] || awakenStage !== 'idle'}
+                    aria-label="Decrease quantity"
+                    title="Decrease quantity"
                   >
                     <Minus className="w-4 h-4 text-slate-600" />
                   </button>
@@ -248,6 +251,8 @@ export const PizzaApp: React.FC<PizzaAppProps> = ({ onAwaken, onKill }) => {
                     onClick={() => handleToppingChange(topping.id, 1)}
                     className="p-2 bg-orange-500 text-white rounded-full shadow-sm hover:bg-orange-600 active:scale-95 transition-transform disabled:opacity-50"
                     disabled={awakenStage !== 'idle'}
+                    aria-label="Increase quantity"
+                    title="Increase quantity"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
